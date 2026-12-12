@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es" data-estilo="sereno" data-modo="oscuro" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pulso</title>
+  <meta name="theme-color" content="#1a1d18">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" id="fuentes-estilo" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700&display=swap">
+  <script>
+    // Aplica estilo y modo antes de pintar para que no parpadee. "negro" es el oscuro con fondo negro puro (OLED).
+    try {
+      const FUENTES = {
+        sereno: "family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700",
+        daylight: "family=Outfit:wght@300;400;500;600",
+        panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
+        gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
+        tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+      };
+      const a = JSON.parse(localStorage.getItem("pulso:apariencia") || "{}");
+      const raiz = document.documentElement;
+      const pedido = a.estilo || localStorage.getItem("apps:estilo");
+      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
+        : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
+      raiz.dataset.estilo = estilo;
+      raiz.dataset.modo = modo;
+      raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
+      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
+  <link rel="stylesheet" href="css/estilos.css?v=0.1.0">
+  <link rel="stylesheet" href="css/pulso.css?v=0.1.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.1.0">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+      <span class="marca-texto">Pulso</span>
+    </div>
+    <div class="espaciador"></div>
+    <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
+      <span class="punto"></span><span class="texto">Sin conectar</span>
+    </button>
+    <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
+  </header>
+
+  <main>
+    <div id="avisos"></div>
+
+    <nav class="pestanas-vista" id="pestanas" aria-label="Secciones">
+      <button type="button" data-vista="ahora">Ahora <span class="insignia oculto" id="insignia-ahora">1</span></button>
+      <button type="button" data-vista="historial">Historial</button>
+      <button type="button" data-vista="analisis">Análisis</button>
+    </nav>
+
+    <section id="vista-ahora"></section>
+    <section id="vista-historial" class="oculto"></section>
+    <section id="vista-analisis" class="oculto"></section>
+  </main>
+
+  <!-- Detalle de una respuesta -->
+  <dialog id="dialogo-respuesta" class="dialogo-ancho">
+    <div class="dialogo-cuerpo" id="detalle-respuesta"></div>
+    <div class="dialogo-pie">
+      <button type="button" class="boton peligro izquierda" id="boton-borrar-respuesta">Borrar</button>
+      <button type="button" class="boton primario" data-cerrar>Listo</button>
+    </div>
+  </dialog>
+
+  <!-- Editar una pregunta -->
+  <dialog id="dialogo-pregunta">
+    <form method="dialog" id="form-pregunta">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-pregunta">Pregunta</h2>
+        <label class="campo"><span>Texto</span><input type="text" name="texto" required maxlength="140" autocomplete="off"></label>
+        <div class="fila-campos">
+          <label class="campo"><span>Tipo</span><select name="tipo"></select></label>
+          <label class="campo"><span>Cuándo</span><select name="momento"></select></label>
+        </div>
+        <div class="fila-campos" id="campos-escala">
+          <label class="campo"><span>Extremo izquierdo (0)</span><input type="text" name="min" maxlength="40" autocomplete="off"></label>
+          <label class="campo"><span>Extremo derecho (100)</span><input type="text" name="max" maxlength="40" autocomplete="off"></label>
+        </div>
+        <label class="campo" id="campo-opciones"><span>Opciones, una por línea</span><textarea name="opciones" rows="6"></textarea></label>
+        <label class="casilla"><input type="checkbox" name="opcional"> Se puede dejar sin responder</label>
+        <p class="ayuda" id="ayuda-pregunta">Si cambias el tipo de una pregunta que ya tiene respuestas, mejor crea una nueva y desactiva esta: así no se mezclan respuestas distintas.</p>
+        <p class="error-form" id="error-pregunta"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog id="dialogo-ajustes" class="dialogo-ancho">
+    <div class="dialogo-cuerpo">
+      <h2>Ajustes</h2>
+
+      <div class="ajustes-seccion">
+        <h3>Avisos</h3>
+        <form id="form-avisos">
+          <label class="casilla"><input type="checkbox" name="activo"> Mandarme avisos <span class="sutil">(apágalo para pausar)</span></label>
+          <label class="campo"><span>Pausar hasta <span class="sutil">(incluido; vacío = sin pausa)</span></span><input type="date" name="pausaHasta"></label>
+          <div class="fila-campos">
+            <label class="campo"><span>Avisos al día</span>
+              <select name="avisosPorDia"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+            <label class="campo"><span>Separación mínima</span>
+              <select name="separacionMin"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option><option value="90">1 h 30</option></select></label>
+          </div>
+          <div class="fila-campos">
+            <label class="campo"><span>Tiempo para responder</span>
+              <select name="ventanaMin"><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option></select></label>
+            <label class="campo"><span>Prioridad en ntfy</span>
+              <select name="prioridad"><option value="3">Normal</option><option value="4">Alta</option><option value="5">Urgente</option></select></label>
+          </div>
+          <label class="casilla"><input type="checkbox" name="cierre"> Cierre del día <span class="sutil">(media hora antes de dormir: cómo estuvo tu día)</span></label>
+          <h4 class="sub">Horario en que estás despierto <span class="sutil">(fuera de él no llega ningún aviso)</span></h4>
+          <div class="horario" id="horario"></div>
+          <p class="ayuda">Cada día se parte esa franja en tantos bloques como avisos, y en cada bloque llega uno a un minuto al azar. Los cambios valen para los avisos que todavía no se han programado (las próximas 2 horas ya pueden estar en ntfy).</p>
+        </form>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Tu estudio</h3>
+        <form id="form-estudio">
+          <div class="fila-campos">
+            <label class="campo"><span>Empezó el</span><input type="date" name="inicioEstudio"></label>
+            <label class="campo"><span>Duración</span>
+              <select name="semanas"><option value="4">4 semanas</option><option value="6">6 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option><option value="0">Sin fin</option></select></label>
+          </div>
+          <p class="ayuda">El análisis cuenta desde esa fecha. Con 5 avisos al día y 6 a 8 semanas tendrás de 200 a 280 momentos, suficiente para un modelo multinivel sobre ti mismo.</p>
+        </form>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Preguntas</h3>
+        <div id="lista-preguntas" class="lista-preguntas"></div>
+        <div class="botones-fila" style="margin-top:10px">
+          <button type="button" class="boton" id="boton-nueva-pregunta">+ Agregar una pregunta</button>
+        </div>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Estilo</h3>
+        <div class="estilos-opciones" id="opciones-estilo"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Modo <span class="sutil">(en este dispositivo)</span></h3>
+        <div class="segmentado" id="opciones-tema">
+          <button type="button" data-tema="auto">Automático</button>
+          <button type="button" data-tema="claro">Claro</button>
+          <button type="button" data-tema="oscuro">Oscuro</button>
+          <button type="button" data-tema="negro">Negro</button>
+        </div>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Avisos al celular (ntfy)</h3>
+        <form id="form-ntfy" class="form-ntfy">
+          <div class="fila-campos">
+            <label class="campo"><span>Servidor</span><input type="url" name="servidor" placeholder="https://ntfy.sh" autocapitalize="off" spellcheck="false"></label>
+            <label class="campo"><span>Tema</span>
+              <span class="con-boton"><input type="text" name="tema" autocapitalize="off" spellcheck="false" autocomplete="off"><button type="button" class="boton" id="boton-copiar-tema" title="Copiar">Copiar</button></span></label>
+          </div>
+          <label class="campo"><span>Token de acceso <span class="sutil">(solo si tu servidor lo pide)</span></span><input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="tk_…"></label>
+          <ol class="pasos">
+            <li>En la app <b>ntfy</b> del celular toca <b>+</b> y suscríbete al <b>tema</b> de arriba.</li>
+            <li>Toca <b>Enviar un aviso de prueba</b>: al tocarlo en el celular se abre una respuesta de prueba.</li>
+          </ol>
+          <p class="ayuda">Usa un tema solo para Pulso. El aviso nunca dice nada personal: solo «¿Cómo estás ahora?» y el enlace para responder.</p>
+          <div class="botones-fila">
+            <button type="button" class="boton" id="boton-generar-tema">Generar un tema nuevo</button>
+            <button type="button" class="boton" id="boton-probar-aviso">Enviar un aviso de prueba</button>
+          </div>
+          <p class="info-sync" id="info-ntfy"></p>
+        </form>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Revisor automático</h3>
+        <div id="ajustes-revisor"></div>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Sincronización</h3>
+        <p class="info-sync" id="info-sync"></p>
+        <div class="botones-fila" id="botones-sync"></div>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Exportar</h3>
+        <div class="botones-fila">
+          <button type="button" class="boton" data-accion-app="exportar-csv">Tabla para R o Python (CSV)</button>
+          <button type="button" class="boton" data-accion-app="exportar-json">Todo (JSON)</button>
+        </div>
+        <p class="ayuda">En el repo hay scripts listos (<code>analisis/modelo.R</code> con lme4 y <code>analisis/modelo.py</code> con statsmodels) que leen este CSV.</p>
+      </div>
+      <p class="ayuda" style="color:var(--texto-3);font-size:12px;margin:0">Pulso · versión <span id="version"></span></p>
+    </div>
+    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+  </dialog>
+
+  <!-- Conectar con GitHub -->
+  <dialog id="dialogo-conectar">
+    <form method="dialog" id="form-conectar">
+      <div class="dialogo-cuerpo">
+        <h2>Conectar con GitHub</h2>
+        <div class="fila-campos">
+          <label class="campo"><span>Tu usuario de GitHub</span><input type="text" name="usuario" required autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+          <label class="campo"><span>Repo de datos (privado)</span><input type="text" name="repo" required value="pulso-datos" autocapitalize="off" spellcheck="false"></label>
+        </div>
+        <label class="campo"><span>Token (fine-grained)</span><input type="password" name="token" required autocomplete="off" spellcheck="false">
+          <div class="ayuda">Con acceso a <b>pulso-datos</b> y <b>pulso-app</b>, y los permisos <b>Contents: Read and write</b> y <b>Actions: Read and write</b> (este último es para «Programar ahora»).</div></label>
+        <p class="ayuda" style="font-size:12.5px;color:var(--texto-3)">Después te pido la contraseña de cifrado.</p>
+        <p class="error-form" id="error-conectar"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok" id="boton-conectar-ok">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Contraseña de cifrado -->
+  <dialog id="dialogo-desbloquear">
+    <form method="dialog" id="form-desbloquear">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
+        <p class="info-sync" id="texto-contrasena"></p>
+        <label class="campo"><span>Contraseña</span><input type="password" name="contrasena" required autocomplete="current-password"></label>
+        <label class="campo oculto" id="repetir-contrasena"><span>Repítela</span><input type="password" name="repetir" autocomplete="new-password"></label>
+        <p class="ayuda" style="font-size:12.5px;color:var(--texto-3)">Queda guardada de forma protegida en este dispositivo: no se vuelve a pedir.</p>
+        <p class="error-form" id="error-desbloquear"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Ahora no</button>
+        <button type="submit" class="boton primario" value="ok">Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js?v=0.1.0"></script>
+</body>
+</html>

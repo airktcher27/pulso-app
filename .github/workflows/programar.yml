@@ -1,0 +1,55 @@
+# Pulso · el revisor. Corre cada hora (GitHub a veces lo retrasa) y cuando tocas «Programar ahora» en la app.
+# Deja programados en ntfy los avisos de las próximas 2 h y media, así que un retraso de GitHub no los mueve.
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+#   PULSO_TOKEN  el token de la app (Contents: Read and write sobre pulso-datos)
+#   PULSO_CLAVE  tu contraseña de cifrado de Pulso
+name: Programar avisos
+
+on:
+  schedule:
+    - cron: "11 * * * *"
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: "Lo usa la app para saber cuándo terminó"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: programar
+  cancel-in-progress: false
+
+jobs:
+  programar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            js
+            revisor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Programar los avisos
+        run: node revisor/programar.mjs
+        env:
+          PULSO_TOKEN: ${{ secrets.PULSO_TOKEN }}
+          PULSO_CLAVE: ${{ secrets.PULSO_CLAVE }}
+          PULSO_DATOS: ${{ github.repository_owner }}/pulso-datos
+          PULSO_PEDIDO: ${{ inputs.pedido }}
+      # GitHub apaga los horarios de los repos públicos tras 60 días sin actividad. Una vez al día se reactiva.
+      - name: Mantener el horario activo
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%H)" = "12" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/programar.yml/enable" >/dev/null || true
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

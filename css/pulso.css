@@ -1,0 +1,134 @@
+/* Pulso · estilos propios (sobre estilos.css, que trae la base común de las apps). */
+
+.centrado { text-align: center; justify-content: center; }
+.titulo-seccion { font-family: var(--font-display); font-size: 18px; margin: 22px 0 10px; }
+.etiqueta { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: var(--tracking-etiqueta, 0.18em); text-transform: uppercase; color: var(--texto-2); }
+.sub { margin: 10px 0 4px; font-size: 12px; font-weight: 700; color: var(--texto-2); }
+textarea { width: 100%; font: inherit; color: inherit; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio-chico); padding: 10px 12px; resize: vertical; }
+.boton.grande { padding: 12px 22px; font-size: 16px; }
+.boton.ancho { width: 100%; justify-content: center; }
+.boton.fantasma { background: transparent; border-color: transparent; }
+
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 18px; margin-bottom: 14px; }
+.cifra { font-family: var(--font-numeros); font-size: 30px; margin: 2px 0 6px; line-height: 1.1; }
+.cifra .sutil { font-size: 16px; }
+.pista { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 6px 0; }
+.pista .relleno { height: 100%; background: var(--acento); border-radius: inherit; }
+
+/* ----- Ahora ----- */
+.tarjeta-aviso { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  background: var(--acento); color: var(--sobre-acento); border-radius: var(--radio); padding: 20px; margin-bottom: 16px; }
+.tarjeta-aviso p { margin: 0; }
+.tarjeta-aviso .boton.primario { background: var(--sobre-acento); color: var(--acento); border-color: var(--sobre-acento); }
+.etiqueta-destacada { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
+.destacada-titulo { font-family: var(--font-display); font-size: 24px; margin: 4px 0 6px; }
+.rejilla-hoy { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.rejilla-hoy .tarjeta { margin: 0; }
+.puntos-hoy { display: flex; gap: 6px; margin: 4px 0 8px; }
+.punto-aviso { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--borde); }
+.punto-aviso.hecho { background: var(--ok); border-color: var(--ok); }
+.punto-aviso.perdido { background: transparent; border-color: var(--alert); border-style: dashed; }
+.punto-aviso.abierto { background: var(--warm); border-color: var(--warm); }
+.botones-fila.centrado { margin-top: 18px; }
+.pasos-inicio { margin-top: 18px; }
+.paso-inicio { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--borde); }
+.paso-inicio:first-of-type { border-top: 0; }
+
+/* ----- Formulario de respuesta ----- */
+.form-respuesta { display: flex; flex-direction: column; gap: 12px; }
+.cabeza-form { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cabeza-form p { margin: 0; }
+.pregunta { border: 1px solid var(--borde); background: var(--superficie); border-radius: var(--radio); padding: 14px 16px 16px; margin: 0; min-width: 0; }
+.pregunta legend { float: left; width: 100%; padding: 0; margin-bottom: 12px; font-weight: 600; font-size: 16px; }
+.pregunta legend + * { clear: both; }
+.pregunta.falta { border-color: var(--alert); box-shadow: 0 0 0 1px var(--alert); }
+.escala input[type="range"] { width: 100%; accent-color: var(--acento); height: 30px; }
+.escala.sin-tocar input[type="range"] { opacity: 0.45; }
+.escala.sin-tocar input[type="range"]::-webkit-slider-thumb { opacity: 0.4; }
+.escala-extremos { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--texto-2); }
+.opciones-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-opcion { position: relative; cursor: pointer; }
+.chip-opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-opcion span { display: inline-block; border: 1px solid var(--borde); background: var(--fondo); border-radius: 999px; padding: 8px 14px; font-size: 14.5px; }
+.chip-opcion input:checked + span { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.chip-opcion input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
+.numero-fila { display: flex; align-items: center; gap: 10px; }
+.numero-fila input { width: 110px; font: inherit; font-size: 18px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: var(--radio-chico); background: var(--fondo); color: inherit; }
+
+/* ----- Historial ----- */
+.dia-historial { margin-bottom: 18px; }
+.cabeza-dia { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.cabeza-dia h3 { margin: 0; font-size: 15px; text-transform: capitalize; }
+.lista-respuestas { display: flex; flex-direction: column; gap: 6px; }
+.fila-respuesta { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit;
+  border: 1px solid var(--borde); background: var(--superficie); border-radius: var(--radio-chico); padding: 10px 14px; }
+.fr-hora { font-family: var(--font-numeros); font-size: 15px; min-width: 64px; }
+.fr-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fr-titulo { display: flex; align-items: center; gap: 8px; }
+.fr-titulo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-meta { font-size: 12.5px; color: var(--texto-2); }
+.mini-barra { flex: none; width: 46px; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.mini-barra i { display: block; height: 100%; background: var(--acento); }
+.detalle-valores { display: flex; flex-direction: column; margin-top: 12px; }
+.fila-detalle { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--borde); }
+.fila-detalle b { text-align: right; }
+
+/* ----- Análisis ----- */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.cifras > div { display: flex; flex-direction: column; }
+.cifras b { font-family: var(--font-numeros); font-size: 24px; font-weight: 500; }
+.cifras span { font-size: 12.5px; color: var(--texto-2); }
+.semanas { display: flex; gap: 8px; align-items: flex-end; height: 80px; margin-top: 14px; }
+.semana-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+.semana-col span { width: 100%; max-width: 34px; background: var(--acento); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.semana-col small { font-size: 10.5px; color: var(--texto-2); }
+.rejilla-analisis { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.rejilla-analisis .tarjeta { margin: 0; }
+.barras { display: flex; flex-direction: column; gap: 7px; }
+.barra-fila { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 34px 44px; gap: 8px; align-items: center; font-size: 13.5px; }
+.barra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-pista { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.barra-pista i { display: block; height: 100%; background: var(--acento); border-radius: inherit; }
+.barra-fila b { text-align: right; font-family: var(--font-numeros); font-weight: 500; }
+.barra-fila .sutil { font-size: 11.5px; }
+.grafica-linea { width: 100%; height: auto; display: block; }
+.grafica-linea .rejilla { stroke: var(--borde); stroke-width: 1; }
+.grafica-linea .eje { fill: var(--texto-2); font-size: 11px; }
+.grafica-linea .serie { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.grafica-linea .serie-tenue { fill: none; stroke: var(--highlight); stroke-width: 1; opacity: 0.6; }
+.grafica-linea .punto-serie { fill: var(--highlight); }
+.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tabla th { text-align: left; font-size: 11.5px; color: var(--texto-2); font-weight: 600; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--borde); }
+.tabla td { padding: 7px 6px 7px 0; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla tr:last-child td { border-bottom: 0; }
+.tabla tr.destaca td { font-weight: 700; }
+.tarjeta .tabla + .ayuda, .tarjeta .tabla + .sutil { margin-top: 10px; }
+.predictores { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; margin: 8px 0 12px; }
+.predictores .casilla { font-size: 14px; padding: 3px 0; }
+#resultado-modelo { margin-top: 12px; overflow-x: auto; }
+.tarjeta code { font-size: 12.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 6px; }
+
+/* ----- Ajustes ----- */
+#horario { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+.fila-horario { display: grid; grid-template-columns: 76px 1fr auto 1fr; gap: 8px; align-items: center; }
+.fila-horario input[type="time"] { font: inherit; padding: 6px 8px; border: 1px solid var(--borde); border-radius: var(--radio-chico); background: var(--fondo); color: inherit; min-width: 0; }
+.fila-horario input:disabled { opacity: 0.4; }
+#lista-preguntas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.fila-pregunta { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--borde); border-radius: var(--radio-chico); padding: 8px 10px; }
+.fila-pregunta.inactiva { opacity: 0.55; }
+.fp-texto { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; font-size: 14px; }
+.fp-texto .sutil { font-size: 12px; }
+.fp-botones { display: flex; gap: 4px; flex-wrap: wrap; }
+.fp-botones .boton { padding: 5px 10px; font-size: 13px; }
+
+@media (max-width: 560px) {
+  .tarjeta-aviso .boton { width: 100%; justify-content: center; }
+  .barra-fila { grid-template-columns: minmax(80px, 34%) 1fr 30px 40px; }
+  .fr-hora { min-width: 54px; }
+}
+
+/* Gatitos y Tinta: contornos gruesos como en las otras apps. */
+:is(html[data-estilo="gatitos"], html[data-estilo="tinta"]) :is(.tarjeta, .pregunta, .fila-respuesta, .chip-opcion span, .fila-pregunta) { border: var(--contorno); }
+:is(html[data-estilo="gatitos"], html[data-estilo="tinta"]) .tarjeta-aviso { box-shadow: 5px 5px 0 var(--line); }
+html[data-estilo="tinta"] .chip-opcion input:checked + span { background: var(--ink); color: var(--surface); }
+html[data-estilo="panel"] :is(.cifra, .cifras b, .fr-hora) { font-family: "DotGothic16", var(--font-numeros); }
