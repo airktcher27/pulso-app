@@ -28,6 +28,10 @@ Las respuestas viven en este dispositivo (IndexedDB) y se sincronizan cifradas (
 7. En Ajustes, toca **Programar ahora**. Desde ahí el revisor corre solo.
 8. Si quieres, crea la etiqueta: `git tag v0.1.0 && git push origin v0.1.0`.
 
+## Apariencia
+
+Además de Sereno, Daylight, Panel, Gatitos y Tinta, Pulso tiene el estilo **Sobrio** (12 tonos, en claro, oscuro y negro) y la opción **Movimiento** (Según el sistema, Completo, Suave o Apagado) en Ajustes. Vienen de la base común `diseno-apps`: el estilo, el tono y el movimiento que elijas se comparten con tus otras apps en el mismo navegador.
+
 ## Desarrollo
 
 Sin dependencias ni compilación. Pruebas: `node --test pruebas/*.test.mjs`. La carpeta `js/comun/` es el módulo de sincronización compartido con tus otras apps: no se cambia aquí sin cambiarlo en todas.

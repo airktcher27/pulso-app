@@ -132,3 +132,35 @@ textarea { width: 100%; font: inherit; color: inherit; background: var(--fondo);
 :is(html[data-estilo="gatitos"], html[data-estilo="tinta"]) .tarjeta-aviso { box-shadow: 5px 5px 0 var(--line); }
 html[data-estilo="tinta"] .chip-opcion input:checked + span { background: var(--ink); color: var(--surface); }
 html[data-estilo="panel"] :is(.cifra, .cifras b, .fr-hora) { font-family: "DotGothic16", var(--font-numeros); }
+
+/* ===== Sobrio y movimiento (base común diseno-apps 1.0.0) ===== */
+/* Puente de Sobrio: el aviso abierto en la barra oscura y las dos tarjetas de hoy en pastel.
+   Solo con Sobrio: los otros estilos se ven igual que antes. */
+html[data-estilo="sobrio"] .tarjeta-aviso { background: var(--rail); color: var(--on-rail); }
+html[data-estilo="sobrio"][data-modo="negro"] .tarjeta-aviso { border: 1px solid var(--line); }
+html[data-estilo="sobrio"] .tarjeta-aviso .boton.primario { background: var(--on-rail); color: var(--rail); border-color: var(--on-rail); }
+html[data-estilo="sobrio"] .rejilla-hoy .tarjeta { background: var(--tarjeta-1); color: var(--tinta-tarjeta); border-color: transparent; }
+html[data-estilo="sobrio"] .rejilla-hoy .tarjeta:nth-child(2) { background: var(--tarjeta-2); }
+html[data-estilo="sobrio"] .rejilla-hoy :is(.etiqueta, .sutil) { color: var(--tinta-tarjeta-suave); }
+html[data-estilo="sobrio"] .rejilla-hoy .pista { background: color-mix(in srgb, var(--tinta-tarjeta) 14%, transparent); }
+html[data-estilo="sobrio"] .rejilla-hoy .punto-aviso { border-color: color-mix(in srgb, var(--tinta-tarjeta) 35%, transparent); }
+html[data-estilo="sobrio"] .rejilla-hoy .punto-aviso.hecho { background: var(--tinta-tarjeta); border-color: var(--tinta-tarjeta); }
+html[data-estilo="sobrio"] .rejilla-hoy .punto-aviso.perdido { border-color: var(--alert); }
+html[data-estilo="sobrio"] .fila-respuesta.mv-vivo:hover { background: var(--superficie); }
+
+/* Cifras que cuentan (efecto 7): el número conserva el tamaño de la cifra. */
+.cifras b > [data-mv-cuenta] { font-size: inherit; color: inherit; }
+
+/* Presionar (efecto 3) en botones y opciones que se tocan. */
+:is(.boton, .estilo-opcion, .segmentado button, .pestanas-vista button, .chip-opcion span) {
+  transition: scale var(--dur-1, 120ms) var(--ease-salida, ease);
+}
+:is(.boton, .estilo-opcion, .segmentado button, .pestanas-vista button, .chip-opcion span):active:not(:disabled) { scale: var(--mv-presiona, 1); }
+html[data-movimiento="apagado"] :is(.boton, .estilo-opcion, .segmentado button, .pestanas-vista button, .chip-opcion span) { transition: none; }
+
+/* Columnas del cumplimiento por semana: crecen desde abajo (efecto 8). */
+.semana-col span.mv-llena { transform-origin: 50% 100%; }
+html.mv-js[data-movimiento="completo"] .semana-col span.mv-llena:not(.mv-visto) { scale: 1 0; }
+
+/* Check que se dibuja en el aviso de abajo al guardar (efecto 12). */
+.toast-check { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; margin-right: -4px; }

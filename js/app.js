@@ -20,6 +20,9 @@ const ESTILOS = [
     fuentes: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800" },
   { id: "tinta", nombre: "Tinta", muestra: ["#ffffff", "#111111", "#e4e3de", "#111111"], letra: "Montserrat, Nunito, sans-serif", peso: 800,
     fuentes: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800" },
+  // Sobrio (base común diseno-apps): su letra viene dentro de la app, no de Google Fonts.
+  window.Apariencia?.ESTILO_SOBRIO || { id: "sobrio", nombre: "Sobrio", muestra: ["#edf4fd", "#12161b", "#d4e6ff", "#ffffff"],
+    letra: "'Plus Jakarta Sans', system-ui, sans-serif", peso: 700, fuentes: null },
 ];
 function estiloCompartido() {
   try { const e = localStorage.getItem("apps:estilo"); if (ESTILOS.some((x) => x.id === e)) return e; } catch {}
@@ -111,9 +114,13 @@ function aplicarApariencia() {
   raiz.dataset.estilo = estilo.id;
   raiz.dataset.modo = modo;
   raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-  const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
   const enlace = $("#fuentes-estilo");
-  if (enlace && enlace.href !== href) enlace.href = href;
+  if (enlace) {
+    if (estilo.fuentes) {
+      const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
+      if (enlace.href !== href) enlace.href = href;
+    } else enlace.removeAttribute("href");
+  }
   const fondo = getComputedStyle(raiz).getPropertyValue("--bg").trim() || "#1a1d18";
   $('meta[name="theme-color"]').setAttribute("content", fondo);
   try {
@@ -169,17 +176,40 @@ function pintar() {
   if (vista === "analisis") pintarAnalisis();
   const abierto = avisoAbierto();
   $("#insignia-ahora").classList.toggle("oculto", !abierto || vista === "ahora");
+  marcarEntrada();
 }
+// Las tarjetas de Ahora entran escalonadas solo al abrir la app y al abrir o cerrar el formulario.
+// Los repintados de siempre (el reloj de cada 30 s, la sincronización) no vuelven a animar nada,
+// y al cambiar de pestaña ya mueve la vista Movimiento.transicion.
+let ultimaPantalla = null;
+function marcarEntrada() {
+  const pantalla = `${vista}|${formulario ? "formulario" : ""}`;
+  const misma = pantalla === ultimaPantalla;
+  const otraPestana = ultimaPantalla && !ultimaPantalla.startsWith(`${vista}|`);
+  ultimaPantalla = pantalla;
+  if (misma || otraPestana || vista !== "ahora") return;
+  const caja = formulario ? $("#form-respuesta") : $("#vista-ahora");
+  if (!caja) return;
+  [...caja.children].forEach((el, i) => { el.classList.add("mv-entra"); el.style.setProperty("--i", String(Math.min(i, 8))); });
+}
+const VISTAS = ["ahora", "historial", "analisis"];
 function pintarVista() {
   for (const b of $$("#pestanas button")) b.setAttribute("aria-pressed", String(b.dataset.vista === vista));
   for (const v of ["ahora", "historial", "analisis"]) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
 }
 $("#pestanas").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vista]");
-  if (!b) return;
-  vista = b.dataset.vista;
-  pintar();
-  window.scrollTo({ top: 0 });
+  if (!b || b.dataset.vista === vista) return;
+  const nueva = b.dataset.vista;
+  const atras = VISTAS.indexOf(nueva) < VISTAS.indexOf(vista);
+  const hacer = () => {
+    vista = nueva;
+    pintar();
+    window.scrollTo({ top: 0 });
+  };
+  // La vista nueva entra deslizándose (o con un fundido en Suave); con el movimiento apagado, cambia sin más.
+  if (window.Movimiento) Movimiento.transicion(hacer, { direccion: atras ? "atras" : undefined });
+  else hacer();
 });
 
 // ---------- Ahora ----------
@@ -222,15 +252,15 @@ function pintarAhora() {
       <div class="tarjeta">
         <p class="etiqueta">Hoy</p>
         ${pausado ? `<p class="cifra">En pausa</p><p class="sutil">${datos.ajustes.activo === false ? "Los avisos están apagados en Ajustes." : `Hasta el ${escapar(fechaBonita(datos.ajustes.pausaHasta))}.`}</p>`
-          : r.total ? `<p class="cifra">${r.respondidos} <span class="sutil">de ${r.total}</span></p>
+          : r.total ? `<p class="cifra"><span data-mv-cuenta="${r.respondidos}">${r.respondidos}</span> <span class="sutil">de ${r.total}</span></p>
           <div class="puntos-hoy">${planDe(hoyISO()).filter((a) => a.tipo === "aviso").map((a) => `<span class="punto-aviso ${respondida(a.id) ? "hecho" : a.t + ventana() < Date.now() ? "perdido" : a.t <= Date.now() ? "abierto" : ""}"></span>`).join("")}</div>
           <p class="sutil">${r.faltan ? `Faltan ${r.faltan} aviso${r.faltan === 1 ? "" : "s"}; llegan a horas al azar.` : "Ya pasaron los avisos de hoy."}${r.perdidos ? ` Se te pasa${r.perdidos === 1 ? "ó 1" : `ron ${r.perdidos}`}.` : ""}</p>`
           : `<p class="cifra">—</p><p class="sutil">Hoy no hay avisos en tu horario.</p>`}
       </div>
       <div class="tarjeta">
         <p class="etiqueta">Tu estudio</p>
-        ${prog ? `<p class="cifra">Día ${prog.dia}${prog.total ? ` <span class="sutil">de ${prog.total}</span>` : ""}</p>
-          ${prog.pct != null ? `<div class="pista"><div class="relleno" style="width:${prog.pct * 100}%"></div></div>` : ""}
+        ${prog ? `<p class="cifra">Día <span data-mv-cuenta="${prog.dia}">${prog.dia}</span>${prog.total ? ` <span class="sutil">de ${prog.total}</span>` : ""}</p>
+          ${prog.pct != null ? `<div class="pista"><div class="relleno mv-llena" style="width:${prog.pct * 100}%"></div></div>` : ""}
           <p class="sutil">${datos.respuestas.filter((x) => x.tipo !== "cierre").length} momentos registrados${prog.total && prog.dia >= prog.total ? " · ¡ya completaste el periodo!" : ""}</p>` : `<p class="sutil">Elige la fecha de inicio en Ajustes.</p>`}
       </div>
     </div>
@@ -370,7 +400,7 @@ document.addEventListener("submit", (e) => {
   formulario = null;
   guardar();
   pintar();
-  mostrarToast("¡Gracias! Respuesta guardada");
+  mostrarToast("¡Gracias! Respuesta guardada", { check: true });
 });
 
 // ---------- Historial ----------
@@ -384,12 +414,12 @@ function resumenValores(v) {
   return partes.join(" · ");
 }
 function barraMini(v) {
-  return v == null ? "" : `<span class="mini-barra" title="${v}"><i style="width:${v}%"></i></span>`;
+  return v == null ? "" : `<span class="mini-barra" title="${v}"><i class="mv-llena" style="width:${v}%"></i></span>`;
 }
 function filaRespuesta(r) {
   const ts = r.t || r.enviada;
   const etiqueta = r.tipo === "cierre" ? "Cierre" : r.tipo === "propio" ? "Propio" : "Aviso";
-  return `<button type="button" class="fila-respuesta" data-respuesta="${escapar(r.id)}">
+  return `<button type="button" class="fila-respuesta mv-vivo" data-respuesta="${escapar(r.id)}">
     <span class="fr-hora">${escapar(horaCorta(ts, zona()))}</span>
     <span class="fr-texto"><span class="fr-titulo">${barraMini(r.valores?.animo ?? r.valores?.dia)}<span>${escapar(resumenValores(r.valores || {}))}</span></span>
     <span class="fr-meta">${etiqueta}${r.tarde ? " · tarde" : ""}${r.valores?.nota ? " · con nota" : ""}</span></span>
@@ -420,7 +450,7 @@ function pintarHistorial() {
     const plan = datos.dias[f]?.avisos || [];
     const perdidos = plan.filter((a) => a.t + ventana() < ahora && !respondida(a.id));
     const animos = lista.map((r) => r.valores?.animo).filter((x) => x != null);
-    return `<div class="dia-historial">
+    return `<div class="dia-historial mv-aparece">
       <div class="cabeza-dia"><h3>${escapar(fechaBonita(f))}</h3>
       <span class="sutil">${animos.length ? `ánimo medio ${Math.round(animos.reduce((a, b) => a + b, 0) / animos.length)}` : ""}${perdidos.length ? ` · ${perdidos.length} sin responder` : ""}</span></div>
       <div class="lista-respuestas">${lista.map(filaRespuesta).join("")}</div></div>`;
@@ -480,7 +510,7 @@ function bloqueHora(h) {
 function barras(lista, { max = 100, formato = (v) => Math.round(v) } = {}) {
   if (!lista.length) return `<p class="sutil">Sin datos todavía.</p>`;
   return `<div class="barras">${lista.map((x) => `<div class="barra-fila"><span class="barra-nombre">${escapar(x.clave)}</span>
-    <span class="barra-pista"><i style="width:${Math.max(0, Math.min(1, x.media / max)) * 100}%"></i></span>
+    <span class="barra-pista"><i class="mv-llena" style="width:${Math.max(0, Math.min(1, x.media / max)) * 100}%"></i></span>
     <b>${formato(x.media)}</b><span class="sutil">n=${x.n}</span></div>`).join("")}</div>`;
 }
 
@@ -523,19 +553,19 @@ function pintarAnalisis() {
   const grupos = [...new Set(posibles.map((p) => p.grupo))];
 
   cont.innerHTML = `
-    <div class="tarjeta">
+    <div class="tarjeta mv-aparece">
       <p class="etiqueta">Cumplimiento</p>
       <div class="cifras">
-        <div><b>${porcentaje(c.tasa)}</b><span>respondidos</span></div>
-        <div><b>${c.respondidos}<span class="sutil"> / ${c.enviados}</span></b><span>avisos</span></div>
+        <div><b>${c.tasa == null || !isFinite(c.tasa) ? "—" : `<span data-mv-cuenta="${Math.round(c.tasa * 100)}" data-mv-sufijo=" %">${porcentaje(c.tasa)}</span>`}</b><span>respondidos</span></div>
+        <div><b><span data-mv-cuenta="${c.respondidos}">${c.respondidos}</span><span class="sutil"> / ${c.enviados}</span></b><span>avisos</span></div>
         <div><b>${c.latenciaMediana == null ? "—" : minutosTexto(c.latenciaMediana)}</b><span>en abrirlos (mediana)</span></div>
-        <div><b>${c.propias}</b><span>registros propios</span></div>
+        <div><b><span data-mv-cuenta="${c.propias}">${c.propias}</span></b><span>registros propios</span></div>
       </div>
-      ${c.semanas.length > 1 ? `<div class="semanas">${c.semanas.map((s) => `<div class="semana-col" title="Semana del ${s.semana}: ${s.respondidos} de ${s.enviados}"><span style="height:${(s.respondidos / Math.max(1, s.enviados)) * 100}%"></span><small>${s.semana.slice(5)}</small></div>`).join("")}</div>` : ""}
+      ${c.semanas.length > 1 ? `<div class="semanas">${c.semanas.map((s) => `<div class="semana-col" title="Semana del ${s.semana}: ${s.respondidos} de ${s.enviados}"><span class="mv-llena" style="height:${(s.respondidos / Math.max(1, s.enviados)) * 100}%"></span><small>${s.semana.slice(5)}</small></div>`).join("")}</div>` : ""}
       <p class="ayuda">En los estudios de muestreo de experiencias se busca responder al menos el 70 % de los avisos. Los que se pasan no dañan el análisis si no son siempre a la misma hora.</p>
     </div>
 
-    <div class="tarjeta">
+    <div class="tarjeta mv-aparece">
       <p class="etiqueta">Tus escalas</p>
       <table class="tabla"><thead><tr><th>Pregunta</th><th>Media</th><th>DE</th><th title="Qué parte de la variación es de un día a otro (y no dentro del mismo día)">Entre días</th><th>n</th></tr></thead>
       <tbody>${resumen.map((s) => `<tr><td>${escapar(s.texto.replace(/[¿?]/g, ""))}</td><td>${s.media == null ? "—" : Math.round(s.media)}</td><td>${s.de == null ? "—" : Math.round(s.de)}</td><td>${porcentaje(s.icc)}</td><td>${s.n}</td></tr>`).join("")}</tbody></table>
@@ -545,17 +575,17 @@ function pintarAnalisis() {
     <div class="cabeza-lista"><h2 class="titulo-seccion">Mirar</h2>
       <select class="selector" id="escala-analisis">${escalas.map((p) => `<option value="${p.id}" ${p.id === escalaAnalisis ? "selected" : ""}>${escapar(nombreEscala(p.id))}</option>`).join("")}</select></div>
 
-    <div class="tarjeta"><p class="etiqueta">Día a día</p>${linea(A.mediaPorDia(filas, escalaAnalisis))}</div>
+    <div class="tarjeta mv-aparece"><p class="etiqueta">Día a día</p>${linea(A.mediaPorDia(filas, escalaAnalisis))}</div>
     <div class="rejilla-analisis">
-      <div class="tarjeta"><p class="etiqueta">Según la hora</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => bloqueHora(f.hora), ORDEN_HORAS))}</div>
-      <div class="tarjeta"><p class="etiqueta">Según el día de la semana</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => DIAS_CORTOS[f.semana], ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]))}</div>
-      <div class="tarjeta"><p class="etiqueta">Según lo que hacías</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.actividad || null))}</div>
-      <div class="tarjeta"><p class="etiqueta">Según con quién estabas</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.con || null))}</div>
-      <div class="tarjeta"><p class="etiqueta">Según dónde estabas</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.lugar || null))}</div>
-      <div class="tarjeta"><p class="etiqueta">Celular sin propósito</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => (f.valores.celular ? (f.valores.celular === "Sí" ? "Sí" : "No") : null), ["Sí", "No"]))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Según la hora</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => bloqueHora(f.hora), ORDEN_HORAS))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Según el día de la semana</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => DIAS_CORTOS[f.semana], ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Según lo que hacías</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.actividad || null))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Según con quién estabas</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.con || null))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Según dónde estabas</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => f.valores.lugar || null))}</div>
+      <div class="tarjeta mv-aparece"><p class="etiqueta">Celular sin propósito</p>${barras(A.porGrupo(filas, escalaAnalisis, (f) => (f.valores.celular ? (f.valores.celular === "Sí" ? "Sí" : "No") : null), ["Sí", "No"]))}</div>
     </div>
 
-    <div class="tarjeta">
+    <div class="tarjeta mv-aparece">
       <p class="etiqueta">Cruces con tus apps</p>
       <p class="sutil">${cov ? (apps.length ? `Leí ${apps.map((a) => nombresApps[a]).join(", ")} en este dispositivo.` : "No encontré tus otras apps en este dispositivo: ábrelas una vez aquí (con su sincronización) y vuelve.") : "Leyendo tus apps…"}</p>
       <table class="tabla"><thead><tr><th>Variable del día</th><th title="Correlación entre días">r</th><th>p</th><th>Días</th><th></th></tr></thead><tbody>
@@ -566,7 +596,7 @@ function pintarAnalisis() {
       <p class="ayuda">Cada fila compara la media de «${escapar(nombreEscala(escalaAnalisis))}» de cada día con esa variable del mismo día. Con pocos días, una correlación puede salir grande por azar: míralas como pistas para el modelo de abajo.</p>
     </div>
 
-    <div class="tarjeta">
+    <div class="tarjeta mv-aparece">
       <p class="etiqueta">Modelo multinivel</p>
       <p class="sutil">Momentos (nivel 1) dentro de días (nivel 2), con un intercepto aleatorio por día, estimado por REML: el mismo modelo que <code>lmer(y ~ x + (1 | dia))</code>. Las preguntas de momento se separan en su parte <b>dentro del día</b> (cómo estabas respecto a tu media de ese día) y <b>entre días</b> (cómo fue ese día respecto a los demás).</p>
       <label class="campo"><span>Lo que quieres explicar</span>
@@ -576,7 +606,7 @@ function pintarAnalisis() {
       <div id="resultado-modelo">${pintarModelo()}</div>
     </div>
 
-    <div class="tarjeta">
+    <div class="tarjeta mv-aparece">
       <p class="etiqueta">Exportar</p>
       <p class="sutil">${filas.length} momentos. La tabla trae una fila por respuesta, con tus variables del día de cada app.</p>
       <div class="botones-fila">
@@ -719,25 +749,34 @@ function pintarEstadoSync(e, mensaje) {
   $(".texto", b).textContent = TEXTO_SYNC[e] || e;
   b.title = mensaje || TEXTO_SYNC[e] || "";
   const avisos = $("#avisos");
+  let html = "";
   if (e === ESTADOS.ERROR) {
-    avisos.innerHTML = `<div class="aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)}</p><button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
+    html = `<div class="aviso alerta mv-aviso"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)}</p><button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
   } else if (e === ESTADOS.BLOQUEADO) {
-    avisos.innerHTML = `<div class="aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p><button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
-  } else avisos.innerHTML = "";
+    html = `<div class="aviso alerta mv-aviso"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p><button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
+  }
+  // Solo se reescribe si cambió: así el aviso entra una vez y no vuelve a entrar en cada estado de la sincronización.
+  if (avisos.dataset.html !== html) {
+    avisos.dataset.html = html;
+    const viejo = avisos.firstElementChild;
+    if (!html && viejo && window.Movimiento) Movimiento.quitar(viejo);
+    else avisos.innerHTML = html;
+  }
   if ($("#dialogo-ajustes").open) { pintarAjustesSync(); pintarAjustesRevisor(); }
 }
 
 // ---------- toast ----------
 let temporizadorToast;
-function mostrarToast(texto, { largo = false } = {}) {
+// check: true dibuja un check junto al texto (cuando algo quedó guardado o conectado).
+function mostrarToast(texto, { largo = false, check = false } = {}) {
   document.querySelector(".toast")?.remove();
   const t = document.createElement("div");
-  t.className = "toast";
+  t.className = "toast mv-aviso";
   t.setAttribute("role", "status");
-  t.innerHTML = `<span>${escapar(texto)}</span>`;
+  t.innerHTML = `${check ? `<svg class="toast-check" viewBox="0 0 24 24" aria-hidden="true"><path class="mv-trazo" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}<span>${escapar(texto)}</span>`;
   (document.querySelector("dialog[open]") || document.body).append(t);
   clearTimeout(temporizadorToast);
-  temporizadorToast = setTimeout(() => t.remove(), largo ? 7000 : 3500);
+  temporizadorToast = setTimeout(() => (window.Movimiento ? Movimiento.quitar(t) : t.remove()), largo ? 7000 : 3500);
 }
 
 // ---------- clics generales ----------
@@ -947,20 +986,29 @@ function pintarAjustesApariencia() {
   $("#opciones-estilo").innerHTML = ESTILOS.map((x) => `<button type="button" class="estilo-opcion" data-estilo="${x.id}" aria-pressed="${x.id === datos.ajustes.estilo}">
     <span class="mini" style="background:${x.muestra[0]}" aria-hidden="true"><i style="background:${x.muestra[1]}"></i><i style="background:${x.muestra[2]}"></i><i style="background:${x.muestra[3]}"></i></span>
     <span class="nombre-estilo" style="font-family:${x.letra};font-weight:${x.peso}">${x.nombre}</span></button>`).join("");
+  // Tono (solo con Sobrio) y Movimiento: claves compartidas con todas tus apps (apariencia.js).
+  $("#seccion-tono").classList.toggle("oculto", datos.ajustes.estilo !== "sobrio" || !window.Apariencia);
+  if (window.Apariencia) {
+    Apariencia.pintarTonos($("#opciones-tono"), () => aplicarApariencia());
+    Apariencia.pintarMovimiento($("#opciones-movimiento"));
+  }
+}
+// El color nuevo se extiende en círculo desde el botón que tocaste (si el movimiento lo permite).
+function conCirculo(evento, cambio) {
+  if (window.Movimiento) Movimiento.cambiarTema(evento, cambio);
+  else cambio();
 }
 $("#opciones-tema").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tema]");
   if (!b) return;
   try { localStorage.setItem(K_TEMA, b.dataset.tema); } catch {}
-  aplicarApariencia();
-  pintarAjustesApariencia();
+  conCirculo(e, () => { aplicarApariencia(); pintarAjustesApariencia(); });
 });
 $("#opciones-estilo").addEventListener("click", (e) => {
   const b = e.target.closest("[data-estilo]");
   if (!b) return;
   datos.ajustes.estilo = b.dataset.estilo;
-  aplicarApariencia();
-  pintarAjustesApariencia();
+  conCirculo(e, () => { aplicarApariencia(); pintarAjustesApariencia(); });
   guardar();
 });
 
@@ -1085,7 +1133,7 @@ $("#form-conectar").addEventListener("submit", async (e) => {
     $("#dialogo-conectar").close();
     await sync.configurar({ usuario: f.usuario.value, repo: f.repo.value, token: f.token.value });
     f.token.value = "";
-    if (sync.estado === ESTADOS.SINCRONIZADO) mostrarToast("Conectado con GitHub");
+    if (sync.estado === ESTADOS.SINCRONIZADO) mostrarToast("Conectado con GitHub", { check: true });
     consultarRondas();
   } catch (err) {
     $("#error-conectar").textContent = err.message || String(err);

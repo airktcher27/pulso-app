@@ -1,7 +1,11 @@
 // Permite abrir Pulso sin internet. Siempre intenta traer la versión nueva primero.
-const CACHE = "pulso-v0.1.0";
+const CACHE = "pulso-v0.2.0";
 const ARCHIVOS = [
-  "./", "index.html", "css/temas.css", "css/estilos.css", "css/pulso.css", "css/gatitos.css",
+  "./", "index.html", "css/temas.css", "css/fuentes-sobrio.css", "css/movimiento.css",
+  "css/estilos.css", "css/pulso.css", "css/gatitos.css",
+  "js/apariencia.js", "js/movimiento.js",
+  "fuentes/plus-jakarta-sans-latin-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-wght-italic.woff2",
+  "fuentes/plus-jakarta-sans-latin-ext-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-ext-wght-italic.woff2",
   "js/app.js", "js/nucleo.js", "js/horario.js", "js/preguntas.js", "js/registros.js",
   "js/analisis.js", "js/estadistica.js", "js/fuentes.js",
   "js/comun/sync.js", "js/comun/crypto.js", "js/comun/github.js", "js/comun/merge.js",

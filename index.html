@@ -20,27 +20,34 @@
         panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
         gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
         tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+        sobrio: "", // Sobrio trae su letra dentro de la app (css/fuentes-sobrio.css)
       };
       const a = JSON.parse(localStorage.getItem("pulso:apariencia") || "{}");
       const raiz = document.documentElement;
       const pedido = a.estilo || localStorage.getItem("apps:estilo");
-      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const estilo = pedido in FUENTES ? pedido : "sereno";
       const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
         : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
       raiz.dataset.estilo = estilo;
       raiz.dataset.modo = modo;
       raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      const enlace = document.getElementById("fuentes-estilo");
+      if (FUENTES[estilo]) enlace.href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      else enlace.removeAttribute("href");
       if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
     } catch {}
   </script>
-  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
-  <link rel="stylesheet" href="css/estilos.css?v=0.1.0">
-  <link rel="stylesheet" href="css/pulso.css?v=0.1.0">
-  <link rel="stylesheet" href="css/gatitos.css?v=0.1.0">
+  <script src="js/apariencia.js?v=0.2.0"></script>
+  <link rel="stylesheet" href="css/temas.css?v=0.2.0">
+  <link rel="stylesheet" href="css/fuentes-sobrio.css?v=0.2.0">
+  <link rel="stylesheet" href="css/movimiento.css?v=0.2.0">
+  <link rel="stylesheet" href="css/estilos.css?v=0.2.0">
+  <link rel="stylesheet" href="css/pulso.css?v=0.2.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.2.0">
+  <script src="js/movimiento.js?v=0.2.0" defer></script>
 </head>
 <body>
-  <header class="barra">
+  <header class="barra mv-vt-cabecera">
     <div class="marca">
       <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
       <span class="marca-texto">Pulso</span>
@@ -66,8 +73,10 @@
     <section id="vista-analisis" class="oculto"></section>
   </main>
 
+  <button class="mv-arriba" type="button" aria-label="Volver arriba">↑</button>
+
   <!-- Detalle de una respuesta -->
-  <dialog id="dialogo-respuesta" class="dialogo-ancho">
+  <dialog id="dialogo-respuesta" class="dialogo-ancho mv-dialogo">
     <div class="dialogo-cuerpo" id="detalle-respuesta"></div>
     <div class="dialogo-pie">
       <button type="button" class="boton peligro izquierda" id="boton-borrar-respuesta">Borrar</button>
@@ -76,7 +85,7 @@
   </dialog>
 
   <!-- Editar una pregunta -->
-  <dialog id="dialogo-pregunta">
+  <dialog id="dialogo-pregunta" class="mv-dialogo">
     <form method="dialog" id="form-pregunta">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-pregunta">Pregunta</h2>
@@ -102,7 +111,7 @@
   </dialog>
 
   <!-- Ajustes -->
-  <dialog id="dialogo-ajustes" class="dialogo-ancho">
+  <dialog id="dialogo-ajustes" class="dialogo-ancho mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2>Ajustes</h2>
 
@@ -163,6 +172,15 @@
           <button type="button" data-tema="negro">Negro</button>
         </div>
       </div>
+      <div class="ajustes-seccion" id="seccion-tono">
+        <h3>Tono <span class="sutil">(de Sobrio, en todas tus apps)</span></h3>
+        <div id="opciones-tono"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Movimiento <span class="sutil">(en este dispositivo)</span></h3>
+        <div id="opciones-movimiento"></div>
+        <p class="ap-ayuda">Suave deja solo fundidos. Apagado quita todo el movimiento en todas tus apps de este equipo.</p>
+      </div>
 
       <div class="ajustes-seccion">
         <h3>Avisos al celular (ntfy)</h3>
@@ -211,7 +229,7 @@
   </dialog>
 
   <!-- Conectar con GitHub -->
-  <dialog id="dialogo-conectar">
+  <dialog id="dialogo-conectar" class="mv-dialogo">
     <form method="dialog" id="form-conectar">
       <div class="dialogo-cuerpo">
         <h2>Conectar con GitHub</h2>
@@ -232,7 +250,7 @@
   </dialog>
 
   <!-- Contraseña de cifrado -->
-  <dialog id="dialogo-desbloquear">
+  <dialog id="dialogo-desbloquear" class="mv-dialogo">
     <form method="dialog" id="form-desbloquear">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
@@ -249,6 +267,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=0.1.0"></script>
+  <script type="module" src="js/app.js?v=0.2.0"></script>
 </body>
 </html>
