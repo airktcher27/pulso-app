@@ -1,5 +1,5 @@
 // Permite abrir Pulso sin internet. Siempre intenta traer la versión nueva primero.
-const CACHE = "pulso-v0.2.0";
+const CACHE = "pulso-v0.2.1";
 const ARCHIVOS = [
   "./", "index.html", "css/temas.css", "css/fuentes-sobrio.css", "css/movimiento.css",
   "css/estilos.css", "css/pulso.css", "css/gatitos.css",
